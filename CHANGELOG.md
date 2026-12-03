@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.3](https://github.com/telicent-oss/telicent-ds/compare/v6.2.2...v6.2.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* drop react-router-dom runtime dependency (CVE-2026-139998) ([#608](https://github.com/telicent-oss/telicent-ds/issues/608)) ([1f83755](https://github.com/telicent-oss/telicent-ds/commit/1f83755bddcfb48a1b775eb3cdf4164a5ddc021f))
+
 ## [6.2.2](https://github.com/telicent-oss/telicent-ds/compare/v6.2.1...v6.2.2) (2026-11-17)
 
 
