@@ -326,7 +326,6 @@ import { TreeViewBaseItem } from '@mui/x-tree-view';
 import { TypographyClasses } from '@mui/material';
 import { TypographyProps } from '@mui/material/Typography';
 import { TypographyProps as TypographyProps_2 } from '@mui/material';
-import { URLSearchParamsInit } from 'react-router-dom';
 import { UseAutocompleteProps } from '@mui/material/useAutocomplete';
 import { UserInfo } from '@telicent-oss/fe-auth-lib';
 import { z } from 'zod';
@@ -4226,7 +4225,7 @@ export declare const UIThemeSchema: default_3.ZodEnum<{
 
 export declare const uriComponentCodec: Codec;
 
-export { URLSearchParamsInit }
+export declare type URLSearchParamsInit = string | [string, string][] | Record<string, string | string[]> | URLSearchParams;
 
 export declare const useAuth: () => AuthContextProps;
 
