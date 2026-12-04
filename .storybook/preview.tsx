@@ -13,9 +13,9 @@ import UIThemeProvider from "../src/theme/UIThemeProvider";
 
 // Reads `background.default` from the resolved theme so axe-core's color-contrast
 // rule measures against the real background each theme × mode combo renders —
-// not a hardcoded hex. Previous hardcode (`#F5F5F5` / `#1D1D1D`) matched only 4
-// of 10 theme × mode combos and silently passed stories that would fail contrast
-// on GeoGreen dark (`#080808`) or GraphOrange light (`#F0F2F5`). Must sit inside
+// not a hardcoded hex. A hardcoded `#F5F5F5` / `#1D1D1D` silently passed stories
+// that fail contrast on a theme with its own background, such as GraphOrange
+// light (`#F0F2F5`). Must sit inside
 // `UIThemeProvider` so `useTheme()` resolves. See docs/accessibility.md § Known gaps.
 const ThemedCanvas: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const theme = useTheme();
