@@ -1,0 +1,1 @@
+import{r,a as n}from"./iframe-03VLG_Rg.js";import{I as s}from"./IconButton-DMWTM9Au.js";const a=r.forwardRef((o,t)=>n(s,{ref:t,...o}));a.__docgenInfo={description:"",methods:[],displayName:"IconButton"};export{a as I};
