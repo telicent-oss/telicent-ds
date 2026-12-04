@@ -1,6 +1,6 @@
 jest.mock("@mui/material/styles", () => ({
   ...jest.requireActual("@mui/material/styles"),
-  createTheme: jest.fn((options: any) => options),
+  createTheme: jest.fn((options: unknown) => options),
 }));
 import { createTheme as mockCreateMuiTheme } from "@mui/material/styles";
 import { createPatch } from "diff";
@@ -332,17 +332,6 @@ test("tmp theme diffs via unified patches", () => {
          },
          "contrastThreshold": 4.5,
          "tertiary": {
-    @@ -137,9 +137,9 @@
-           "secondary": "rgba(255, 255, 255, 0.7)",
-           "disabled": "#999999"
-         },
-         "background": {
-    -      "default": "#1D1D1D",
-    +      "default": "#080808",
-           "paper": "#252525"
-         },
-         "success": {
-           "main": "#2e7d32"
 
 
     Index: 6
@@ -386,7 +375,7 @@ test("tmp theme diffs via unified patches", () => {
          "background": {
     -      "default": "#1D1D1D",
     -      "paper": "#252525"
-    +      "default": "#080808"
+    +      "default": "#F9F9F9"
          },
     -    "success": {
     -      "main": "#2e7d32"
