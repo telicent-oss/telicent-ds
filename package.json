@@ -47,7 +47,8 @@
     "stylus": "github:stylus/stylus#0.62.0",
     "**/@typescript-eslint/typescript-estree/minimatch": "^9.0.7",
     "**/external-editor/tmp": "^0.2.6",
-    "**/jsonpath/underscore": "^1.13.8"
+    "**/jsonpath/underscore": "^1.13.8",
+    "ws": "^8.23.0"
   },
   "scripts": {
     "lint": "eslint .",
