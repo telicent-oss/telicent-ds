@@ -1,0 +1,1 @@
+import{a as l}from"./iframe-03VLG_Rg.js";import{C as i}from"./Chip-DAmuoYI3.js";const o=({variant:e="filled",color:a="primary",...r})=>l(i,{variant:e,color:a,...r});o.__docgenInfo={description:"",methods:[],displayName:"Chip",props:{variant:{defaultValue:{value:'"filled"',computed:!1},required:!1},color:{defaultValue:{value:'"primary"',computed:!1},required:!1}}};export{o as C};
