@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.4](https://github.com/telicent-oss/telicent-ds/compare/v6.2.3...v6.2.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **theme:** use shared grey page background for GeoGreen (LAB-224) ([#614](https://github.com/telicent-oss/telicent-ds/issues/614)) ([b226ed8](https://github.com/telicent-oss/telicent-ds/commit/b226ed8bf58cb89218a81fb1c91180a323784e84))
+
 ## [6.2.3](https://github.com/telicent-oss/telicent-ds/compare/v6.2.2...v6.2.3) (2026-12-03)
 
 
