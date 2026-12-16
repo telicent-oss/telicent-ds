@@ -45,6 +45,9 @@ type EntityListBaseProps<T> = {
   items: T[];
   columns: EntityListColumn<T>[];
   getItemKey: (item: T) => string | number;
+  // Optional DOM id per row, for E2E targeting. Applied to the row's link,
+  // or to the row itself in display-only mode.
+  getItemId?: (item: T) => string;
   // Omit to render a display-only list (no row links, no chevron, no hover
   // tint, no focus-visible outline). Use when the caller doesn't have (or
   // doesn't want) a navigation destination for each row — e.g. permission-
@@ -116,6 +119,7 @@ export const EntityList = <T,>({
   items,
   columns,
   getItemKey,
+  getItemId,
   getItemHref,
   getItemLabel,
   onItemClick,
@@ -402,10 +406,11 @@ export const EntityList = <T,>({
               </Box>
             ));
             return (
-              <ListItem key={getItemKey(item)} disablePadding>
+              <ListItem key={getItemKey(item)} id={interactive ? undefined : getItemId?.(item)} disablePadding>
                 {interactive ? (
                   <ListItemButton
                     component="a"
+                    id={getItemId?.(item)}
                     href={href}
                     aria-label={label}
                     onClick={(e) => {

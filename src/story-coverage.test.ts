@@ -107,12 +107,10 @@ it("looks for components that appear to be missing a story - snapshots these com
       "./src/components/surfaces/FloatingPanel/FloatingPanelProvider.tsx",
       "./src/components/surfaces/FloatingPanel/FloatingPanelToggleButton.tsx",
       "./src/components/TypeIcon/TypeIcon.tsx",
-      "./src/utils/authorize-flow/components/AuthModal.tsx",
-      "./src/utils/authorize-flow/components/ForceNoIframe.tsx",
+      "./src/utils/authorize-flow/components/SignedOutScreen.tsx",
+      "./src/utils/authorize-flow/components/SignInRequiredDialog.tsx",
       "./src/utils/authorize-flow/context/AuthContext.tsx",
       "./src/utils/authorize-flow/context/AuthProvider.tsx",
-      "./src/utils/authorize-flow/pages/AuthRedirectUri.tsx",
-      "./src/utils/authorize-flow/pages/Callback.tsx",
     ]
   `);
 });

@@ -97,6 +97,33 @@ describe("EntityList", () => {
       expect(alice.tagName).toBe("A");
       expect(alice).toHaveAttribute("href", "/users/a");
     });
+
+    it("puts getItemId on the row link, or on the row in display-only mode", () => {
+      const { unmount } = render(
+        <EntityList
+          items={ROWS}
+          columns={COLUMNS}
+          getItemKey={(r) => r.id}
+          getItemId={(r) => `user-row-${r.id}`}
+          getItemHref={(r) => `/users/${r.id}`}
+          getItemLabel={(r) => `View ${r.name}`}
+          ariaLabel="Users"
+        />,
+      );
+      expect(screen.getByRole("link", { name: "View Alice" })).toHaveAttribute("id", "user-row-a");
+      unmount();
+
+      render(
+        <EntityList
+          items={ROWS}
+          columns={COLUMNS}
+          getItemKey={(r) => r.id}
+          getItemId={(r) => `user-row-${r.id}`}
+          ariaLabel="Users"
+        />,
+      );
+      expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("id", "user-row-a");
+    });
   });
 
   describe("click handling (Pattern F)", () => {

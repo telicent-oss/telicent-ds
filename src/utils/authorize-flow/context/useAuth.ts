@@ -1,25 +1,32 @@
-import { useContext } from "react";
-import { useStore } from "zustand";
+import type {
+  AuthSignInError,
+  AuthStatus,
+  UserInfo,
+} from "@telicent-oss/fe-auth-lib";
+import { useCallback, useContext, useSyncExternalStore } from "react";
 
-import { AuthContext, AuthContextProps } from "./AuthContext";
+import { AuthContext } from "./AuthContext";
 
-export const useAuth = (): AuthContextProps => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+export interface UseAuthResult {
+  status: AuthStatus;
+  user: UserInfo | null;
+  error: AuthSignInError | null;
+  signOut: () => Promise<void>;
+}
 
-  // Per-field selectors: a consumer re-renders only when one of these values
-  // changes, never because the provider re-rendered.
-  const user = useStore(ctx.store, (s) => s.user);
-  const error = useStore(ctx.store, (s) => s.error);
-  const loading = useStore(ctx.store, (s) => s.loading);
+export const useAuth = (): UseAuthResult => {
+  const client = useContext(AuthContext);
+  if (!client) throw new Error("useAuth must be used within an AuthProvider");
 
-  return {
-    user,
-    error,
-    loading,
-    api: ctx.api,
-    authClient: ctx.authClient,
-    login: ctx.login,
-    logout: ctx.logout,
-  };
+  // AuthClient's methods aren't bound, so call them through the client.
+  const subscribe = useCallback(
+    (listener: () => void) => client.subscribe(listener),
+    [client]
+  );
+  const getState = useCallback(() => client.getState(), [client]);
+  const signOut = useCallback(() => client.signOut(), [client]);
+
+  const { status, user, error } = useSyncExternalStore(subscribe, getState);
+
+  return { status, user, error, signOut };
 };

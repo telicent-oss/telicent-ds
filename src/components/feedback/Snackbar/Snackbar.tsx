@@ -73,6 +73,7 @@ const Snackbar = forwardRef<HTMLDivElement, SnackbarContentProps>(
           <>
             {actionNode}
             <IconButton
+              id={`dismiss-notification-${id}`}
               size="small"
               aria-label="Dismiss notification"
               onClick={() => closeSnackbar(id)}
