@@ -1,0 +1,1 @@
+import{a as o}from"./iframe-Ch_gnsCG.js";import{C as a}from"./CircularProgress-CDafZxyk.js";const e=r=>o(a,{"aria-label":"Loading",...r});e.__docgenInfo={description:"",methods:[],displayName:"Spinner"};export{e as S};

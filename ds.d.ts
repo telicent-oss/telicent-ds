@@ -14,7 +14,9 @@ import { default as AlertTitle } from '@mui/material/AlertTitle';
 import { AlertTitleProps } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { AppBarProps as AppBarProps_2 } from '@mui/material/AppBar';
-import { AuthServerOAuth2ClientConfig } from '@telicent-oss/fe-auth-lib';
+import { AuthClient } from '@telicent-oss/fe-auth-lib';
+import { AuthSignInError } from '@telicent-oss/fe-auth-lib';
+import { AuthStatus } from '@telicent-oss/fe-auth-lib';
 import { AutocompleteProps } from '@mui/material/Autocomplete';
 import { AutocompleteProps as AutocompleteProps_2 } from '@mui/material';
 import { AvatarClasses } from '@mui/material';
@@ -22,6 +24,7 @@ import { AvatarGroupClasses } from '@mui/material';
 import { AvatarGroupProps } from '@mui/material';
 import { AvatarProps } from '@mui/material';
 import { AxiosInstance } from 'axios';
+import { AxiosLikeInstance } from '@telicent-oss/fe-auth-lib';
 import { BackdropClasses } from '@mui/material';
 import { BackdropProps } from '@mui/material';
 import { BadgeOwnProps } from '@mui/material';
@@ -71,14 +74,12 @@ import { CommonProps } from '@mui/material/OverridableComponent';
 import { ComponentsProps } from '@mui/material';
 import { ContainerClasses } from '@mui/material';
 import { ContainerProps } from '@mui/material';
-import { Context } from 'react';
 import { Coordinate } from 'ol/coordinate';
 import { default as default_2 } from 'react';
 import { default as default_3 } from 'zod';
-import { default as default_4 } from '@telicent-oss/fe-auth-lib';
-import { default as default_5 } from 'ol/layer/Base';
-import { default as default_6 } from '@mui/material/Menu';
-import { default as default_7 } from '@mui/material/InputBase';
+import { default as default_4 } from 'ol/layer/Base';
+import { default as default_5 } from '@mui/material/Menu';
+import { default as default_6 } from '@mui/material/InputBase';
 import { DetailedHTMLProps } from 'react';
 import { DialogActions } from '@mui/material';
 import { DialogActionsClasses } from '@mui/material';
@@ -220,7 +221,6 @@ import { PopoverReference } from '@mui/material/Popover';
 import { PopperProps } from '@mui/material/Popper';
 import { PropsWithChildren } from 'react';
 import { QueryClient } from '@tanstack/react-query';
-import { QueryKey } from '@tanstack/react-query';
 import { RadioClasses } from '@mui/material';
 import { RadioGroupProps } from '@mui/material/RadioGroup';
 import { RadioGroupProps as RadioGroupProps_2 } from '@mui/material';
@@ -273,7 +273,6 @@ import { StepLabelProps } from '@mui/material';
 import { StepperClasses } from '@mui/material';
 import { StepperProps } from '@mui/material';
 import { StepProps } from '@mui/material';
-import { StoreApi } from 'zustand/vanilla';
 import { StyleLike } from 'ol/style/Style';
 import { SvgIconClasses } from '@mui/material';
 import { SvgIconProps } from '@mui/material/SvgIcon';
@@ -426,99 +425,18 @@ export declare const AppSwitchLibrarySchema: default_3.ZodObject<{
 
 export declare type AppSwitchLibraryType = default_3.infer<typeof AppSwitchLibrarySchema>[];
 
-export declare const AuthContext: Context<AuthContextValue | null>;
+export declare const AuthProvider: <C extends object, R>({ client, httpClient, queryClient, navigateHome, publicPaths, children, }: AuthProviderProps<C, R>) => JSX.Element | null;
 
-/**
- * Shape returned by useAuth() — the public API, unchanged. Reactive fields
- * (user/error/loading) are selected from the auth store per consumer, so a
- * consumer re-renders only when those values actually change.
- */
-export declare interface AuthContextProps {
-    user: UserInfo | null;
-    error: Error | null;
-    loading: boolean;
-    authClient: default_4;
-    api: AxiosInstance;
-    login: () => Promise<void>;
-    logout: () => Promise<void>;
-}
+export declare type AuthProviderClient = Pick<AuthClient, "start" | "getState" | "subscribe" | "on" | "signInWithPopup" | "signInWithRedirect" | "signOut" | "attachTo">;
 
-/**
- * Internal context value. Everything here is referentially STABLE for the
- * lifetime of the provider: reactive state lives in the zustand store, not in
- * the context, so provider re-renders no longer repaint every useAuth
- * consumer (the cascade that re-fired login effects across the app).
- */
-export declare interface AuthContextValue {
-    store: AuthStore;
-    authClient: default_4;
-    api: AxiosInstance;
-    login: () => Promise<void>;
-    logout: () => Promise<void>;
-}
-
-export declare enum AuthEvent {
-    AUTHENTICATED = "authenticated",
-    REAUTHENTICATED = "reauthenticated",
-    USER_CHANGED = "user-changed",
-    UNAUTHORIZED = "unauthorized"
-}
-
-export declare const AuthModal: React.FC<AuthRedirectModalProps>;
-
-export declare const AuthProvider: default_2.FC<AuthProviderProps>;
-
-declare interface AuthProviderProps {
-    apiUrl: string;
-    config: AuthServerOAuth2ClientConfig;
+export declare interface AuthProviderProps<C extends object, R> {
+    client: AuthProviderClient;
+    httpClient: AxiosLikeInstance<C, R>;
     queryClient: QueryClient;
-    children: default_2.ReactNode;
+    navigateHome: () => void;
+    publicPaths?: readonly string[];
+    children: ReactNode;
 }
-
-declare interface AuthRedirectModalProps {
-    debounceMs?: number;
-}
-
-export declare const AuthRedirectUri: FC<AuthRedirectUriProps>;
-
-declare interface AuthRedirectUriProps {
-    config: AuthServerOAuth2ClientConfig;
-}
-
-declare interface AuthState {
-    user: UserInfo | null;
-    error: Error | null;
-    loading: boolean;
-    initialised: boolean;
-    /** Epoch ms of the login attempt currently in flight, or null. */
-    loginStartedAt: number | null;
-    /** OAuth authorization codes already handed to handleCallback. */
-    consumedCallbackCodes: ReadonlySet<string>;
-    setUser: (user: UserInfo | null) => void;
-    setError: (error: Error | null) => void;
-    setLoading: (loading: boolean) => void;
-    setInitialised: () => void;
-    /**
-     * Single-flight latch for login attempts. Returns true when the caller may
-     * proceed (and marks the attempt in flight); false when another attempt is
-     * already running. Two concurrent flows each write their own OAuth `state`
-     * to sessionStorage, so whichever callback returns no longer matches —
-     * "Invalid state parameter". This latch makes that impossible.
-     */
-    beginLogin: () => boolean;
-    /** Clears the in-flight latch (login succeeded, failed, or was abandoned). */
-    endLogin: () => void;
-    /**
-     * Consume-once guard for callback processing. Returns true the first time a
-     * given authorization code is seen; false on any repeat. Double-mounted
-     * effects (e.g. React StrictMode) can dispatch the same callback twice —
-     * exchanging one code twice races two token requests and the loser
-     * invalidates the winner.
-     */
-    consumeCallbackCode: (code: string) => boolean;
-}
-
-declare type AuthStore = ReturnType<typeof createAuthStore>;
 
 export declare const Autocomplete: ForwardRefExoticComponent<(Omit<SingleAutoCompleteProps, "ref"> | Omit<MultipleAutoCompleteProps, "ref">) & RefAttributes<HTMLDivElement>>;
 
@@ -591,7 +509,7 @@ export declare type BasicMapV2Handle = {
     zoomOut: () => void;
     panToFeature: (id: string) => void;
     panToFeatures: (ids: string[]) => void;
-    layers: default_5[];
+    layers: default_4[];
 };
 
 export declare const BinIcon: default_2.FC<SvgIconProps>;
@@ -613,8 +531,6 @@ declare interface BrandProps extends default_2.AnchorHTMLAttributes<HTMLAnchorEl
     beta?: boolean;
     size?: "base" | "jumbo";
 }
-
-export declare function broadcastAuthEvent(event: AuthEvent): void;
 
 export declare const Button: default_2.ForwardRefExoticComponent<Omit<ButtonProps, "ref"> & default_2.RefAttributes<HTMLButtonElement>>;
 
@@ -658,12 +574,6 @@ export declare const ButtonZoomIn: default_2.FC<{
 export declare const ButtonZoomOut: default_2.FC<{
     onClick?: () => void;
 }>;
-
-export declare const Callback: FC<CallbackProps>;
-
-declare interface CallbackProps {
-    clientId: string;
-}
 
 export declare const Card: default_2.FC<CardProps>;
 
@@ -781,11 +691,9 @@ declare type CopyToClipboardProps = ButtonProps & {
     style?: string;
 };
 
-export declare const createApi: (baseURL?: string, authClient?: default_4) => RequestApi;
+export declare const createApi: (baseURL?: string) => RequestApi;
 
-declare const createAuthStore: () => StoreApi<AuthState>;
-
-export declare const createRequestApi: (baseURL?: string, authClient?: default_4) => RequestApi;
+export declare const createRequestApi: (baseURL?: string) => RequestApi;
 
 declare interface CustomCheckboxProps extends CheckboxProps {
     label?: string;
@@ -948,12 +856,13 @@ export declare type ENCODE_SEARCH_PARAMS_MODES_Type = z.infer<typeof ENCODE_SEAR
  */
 export declare const ensureFaIconPath: (faIcon: string) => Promise<string | undefined>;
 
-export declare const EntityList: <T>({ items, columns, getItemKey, getItemHref, getItemLabel, onItemClick, ariaLabelledBy, ariaLabel, initialSort, isLoading, defaultPageSize, pageSizeOptions, renderEmpty, loadMore, }: EntityListProps<T>) => JSX.Element;
+export declare const EntityList: <T>({ items, columns, getItemKey, getItemId, getItemHref, getItemLabel, onItemClick, ariaLabelledBy, ariaLabel, initialSort, isLoading, defaultPageSize, pageSizeOptions, renderEmpty, loadMore, }: EntityListProps<T>) => JSX.Element;
 
 declare type EntityListBaseProps<T> = {
     items: T[];
     columns: EntityListColumn<T>[];
     getItemKey: (item: T) => string | number;
+    getItemId?: (item: T) => string;
     getItemHref?: (item: T) => string;
     getItemLabel?: (item: T) => string;
     onItemClick?: (item: T, href: string) => void;
@@ -2770,13 +2679,6 @@ export declare const insetInMap: {
     ControlArea: default_2.FC<ControlAreaProps>;
 };
 
-export declare const isAuthRedirect: ({ config, url, }: IsAuthRedirectArgs) => boolean;
-
-export declare type IsAuthRedirectArgs = {
-    config: AuthServerOAuth2ClientConfig;
-    url: string | URL;
-};
-
 export declare const LabeledSwitch: ({ text, subtext, checked, onChange, disabled, error, helperText, inputProps, ref, ...rest }: LabeledSwitchProps) => JSX.Element;
 
 export declare type LabeledSwitchProps = {
@@ -2808,15 +2710,15 @@ export declare type LayerMeta = {
 };
 
 export declare interface LayerSelectorProps {
-    layers: default_5[];
+    layers: default_4[];
     style?: React.CSSProperties;
 }
 
 export declare const LayerSelectorV2: default_2.FC<LayerSelectorProps>;
 
-export declare type LayersRef = React.MutableRefObject<default_5[] | null>;
+export declare type LayersRef = React.MutableRefObject<default_4[] | null>;
 
-export declare interface LayerWithOptionalSource extends default_5 {
+export declare interface LayerWithOptionalSource extends default_4 {
     getSource?: () => SourceWithEvents | null;
 }
 
@@ -2908,7 +2810,7 @@ export declare type LoggerLevelString = "debug" | "info" | "warn" | "error";
 export declare const MapCanvasV2: default_2.FC<MapCanvasV2Props>;
 
 export declare type MapCanvasV2Props = {
-    layers: default_5[];
+    layers: default_4[];
     mapInstanceRef: MapInstanceRef;
     onFeatureClick?: OnFeatureClick;
     onFeatureHover?: OnFeatureHover;
@@ -2990,8 +2892,8 @@ declare type MenuProps_2 = {
     onSelect?: (option: MenuOption) => void;
     onOpenChange?: (open: boolean) => void;
     menuId?: string;
-    anchorOrigin?: React_2.ComponentProps<typeof default_6>["anchorOrigin"];
-    transformOrigin?: React_2.ComponentProps<typeof default_6>["transformOrigin"];
+    anchorOrigin?: React_2.ComponentProps<typeof default_5>["anchorOrigin"];
+    transformOrigin?: React_2.ComponentProps<typeof default_5>["transformOrigin"];
     autoFocusSelected?: boolean;
     sx?: SxProps<Theme_3>;
 };
@@ -3110,19 +3012,6 @@ declare type MultipleProps = BaseProps_2 & {
     value: Option_2[];
     onChange: (value: Option_2[]) => void;
 };
-
-declare interface OAuthListenerOptions {
-    /**
-     * Consume-once guard for callback processing: return true to process the
-     * given authorization code, false to skip (already consumed). Without this,
-     * a double-dispatched callback event (React StrictMode double effects,
-     * duplicated CustomEvents) exchanges the same code twice — the requests
-     * race and the loser invalidates the session the winner just created.
-     */
-    shouldProcessCallback?: (code: string) => boolean;
-}
-
-export declare function onAuthEvent(callback: (event: AuthEvent) => void): () => void;
 
 export declare type OnFeatureClick = (ids: string[], event?: FeatureEvent) => void;
 
@@ -3363,7 +3252,6 @@ export declare const renderErrorToHtml: (error: unknown, context?: string) => vo
 
 declare interface RequestApi {
     instance: AxiosInstance;
-    withSessionHandling: (config: SessionHandlingConfig) => RequestApi;
     build: () => {
         instance: AxiosInstance;
     };
@@ -3448,7 +3336,7 @@ declare type SearchAutocompleteProps<Option = DefaultOption> = {
 
 export declare const SearchBox: default_2.FC<SearchBoxProps>;
 
-export declare interface SearchBoxProps<Value = string> extends default_2.ComponentProps<typeof default_7> {
+export declare interface SearchBoxProps<Value = string> extends default_2.ComponentProps<typeof default_6> {
     /**
      * If true, the input element is focused during the first mount.
      */
@@ -3729,13 +3617,6 @@ export declare type SelectProps = SelectProps_2 & {
      */
     renderOption?: (option: Options) => default_2.ReactNode;
 };
-
-declare interface SessionHandlingConfig {
-    queryClient?: QueryClient;
-    keysToInvalidate?: QueryKey[];
-}
-
-export declare const setupOAuthEventListeners: (OAuth2Client: default_4, onAuthSuccess?: (redirect?: URL) => void, onAuthError?: (error?: Error) => void, options?: OAuthListenerOptions) => (() => void);
 
 declare type SingleAutoCompleteProps = SingleProps & MuiSinglePassthrough;
 
@@ -4227,7 +4108,14 @@ export declare const uriComponentCodec: Codec;
 
 export declare type URLSearchParamsInit = string | [string, string][] | Record<string, string | string[]> | URLSearchParams;
 
-export declare const useAuth: () => AuthContextProps;
+export declare const useAuth: () => UseAuthResult;
+
+export declare interface UseAuthResult {
+    status: AuthStatus;
+    user: UserInfo | null;
+    error: AuthSignInError | null;
+    signOut: () => Promise<void>;
+}
 
 export declare const useDebounce: (value: any, delay?: number) => any;
 

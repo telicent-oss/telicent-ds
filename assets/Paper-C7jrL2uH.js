@@ -1,0 +1,1 @@
+import{r as o,a as e}from"./iframe-Ch_gnsCG.js";import{P as p}from"./Paper-BDHHT3n0.js";const s=o.forwardRef(function(r,a){return e(p,{ref:a,...r})});s.__docgenInfo={description:"",methods:[],displayName:"Paper"};export{s as P};

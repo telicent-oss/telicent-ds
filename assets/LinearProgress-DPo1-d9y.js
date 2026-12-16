@@ -1,0 +1,1 @@
+import{a as s}from"./iframe-Ch_gnsCG.js";import{L as o}from"./LinearProgress-DDgZIZ7S.js";const e=({...r})=>s(o,{...r});e.__docgenInfo={description:"",methods:[],displayName:"LinearProgress"};export{e as L};
