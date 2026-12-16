@@ -1,5 +1,21 @@
 # Changelog
 
+## [7.0.0](https://github.com/telicent-oss/telicent-ds/compare/v6.2.3...v7.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** apps need @telicent-oss/fe-auth-lib 3.0.0. Removed exports: Callback, AuthRedirectUri, isAuthRedirect, AuthModal, withSessionHandling, AuthEvent, broadcastAuthEvent, onAuthEvent, setupOAuthEventListeners and AuthContext. AuthProvider needs new props: client, httpClient, queryClient and navigateHome. useAuth() now returns status, user, error and signOut only; login, logout, api, authClient and loading are gone. createRequestApi takes only a base URL and has no withSessionHandling. See src/utils/authorize-flow/INTEGRATION_GUIDE.md for the new wiring.
+
+### Features
+
+* **auth:** let AuthProvider own login with fe-auth-lib 3 (TC-824) ([#617](https://github.com/telicent-oss/telicent-ds/issues/617)) ([e187e78](https://github.com/telicent-oss/telicent-ds/commit/e187e78b15c5b2c33de29d76d25f84492e665d0e))
+
+
+### Bug Fixes
+
+* **theme:** use shared grey page background for GeoGreen (LAB-224) ([#614](https://github.com/telicent-oss/telicent-ds/issues/614)) ([b226ed8](https://github.com/telicent-oss/telicent-ds/commit/b226ed8bf58cb89218a81fb1c91180a323784e84))
+
 ## [6.2.3](https://github.com/telicent-oss/telicent-ds/compare/v6.2.2...v6.2.3) (2026-12-03)
 
 
