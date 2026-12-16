@@ -113,7 +113,7 @@ These stories throw runtime errors before axe runs. Not actionable as a11y work 
 `test:a11y` only runs on components that have stories. From
 [`src/story-coverage.test.ts`](../src/story-coverage.test.ts) there are **~22
 real UI components without stories** (TreeView, SearchAutocomplete,
-SearchAutocompleteDialog, AuthModal, Callback, AppChrome, and others).
+SearchAutocompleteDialog, AppChrome, and others).
 Any a11y issues inside those components are invisible to this baseline.
 Worth a follow-up to add stories for the interactive ones before counting
 the baseline closed.

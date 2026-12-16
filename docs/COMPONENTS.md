@@ -46,7 +46,7 @@ const theme = useExtendedTheme();
 ```
 Palette keys include `primary`, `tertiary`, `text`, and `background`.
 
-> Auth (`useAuth`, `AuthProvider`, `AuthContext`, `AuthRedirectUri`, `Callback`, and the `authorize-flow` utilities) is exported from `@telicent-oss/ds` and used by most Telicent apps, but it is out of scope for this UI component reference. See `src/utils/authorize-flow` in the source.
+> Auth (`AuthProvider`, `useAuth` and `createRequestApi`) is exported from `@telicent-oss/ds` and used by most Telicent apps, but it is out of scope for this UI component reference. See `src/utils/authorize-flow/INTEGRATION_GUIDE.md` in the source.
 
 > Geospatial map components (`BasicMapV2`, `MapCanvasV2`, `LayerSelectorV2`, and the zoom and toggle controls) are exported from `@telicent-oss/ds` and used by telicent-search and telicent-graph, but they are out of scope for this general UI component reference. See `src/feature-components/Map/v2` in the source. The v1 components were removed in 4.0.0.
 
@@ -351,9 +351,10 @@ import { Card, CardContent, CardActions, Text, Button } from "@telicent-oss/ds";
      plugins: [react(), appLoader({ theme: "GraphOrange", modeStorageKey: "graph.themeMode" })],
    });
    ```
-2. **Dismiss it from the app root.** The loader stays up until `<body>` has the `app-ready` class. **Without this step the loader never goes away.** Add the class once the first real screen can render, meaning auth has resolved and required data has loaded. Stay not-ready on the OAuth callback route, so the loader covers the redirect.
+2. **Dismiss it from the app root.** The loader stays up until `<body>` has the `app-ready` class. **Without this step the loader never goes away.** Add the class once the first real screen can render, meaning the user is signed in and required data has loaded. `AuthProvider` adds it itself on the signed-out screen and on public pages.
    ```tsx
-   const isReady = !onCallback && !isAuthLoading && Boolean(user) && !isLoading;
+   const { user } = useAuth();
+   const isReady = Boolean(user) && !isLoading;
    useEffect(() => {
      document.body.classList.toggle("app-ready", isReady);
    }, [isReady]);

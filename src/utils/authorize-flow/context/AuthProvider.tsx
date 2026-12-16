@@ -1,174 +1,149 @@
-import { QueryClient } from "@tanstack/react-query";
-import AuthServerOAuth2Client, { AuthServerOAuth2ClientConfig } from "@telicent-oss/fe-auth-lib";
-import React, { useEffect, useMemo, useState } from "react";
-import { useStore } from "zustand";
+import type { QueryClient } from "@tanstack/react-query";
+import type { AuthClient, AxiosLikeInstance } from "@telicent-oss/fe-auth-lib";
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
-import { AuthEvent, broadcastAuthEvent } from "../exports";
-import { createApi } from "../index";
-import { setupOAuthEventListeners } from "../services/setupOAuthEventListeners";
-import { registerAuthSync } from "../utils";
-import { matchCurrentUri } from "../utils/matchCurrentUrl";
-import { AuthContext, AuthContextValue } from "./AuthContext";
-import { createAuthStore } from "./authStore";
+import { APP_READY_CLASS, OVERLAY_ID } from "../../../app-loader/loaderMarkup";
+import { LinearProgress } from "../../../components/feedback";
+import { SignedOutScreen } from "../components/SignedOutScreen";
+import { SignInRequiredDialog } from "../components/SignInRequiredDialog";
+import { isPublicPath } from "../utils/isPublicPath";
+import { AuthContext } from "./AuthContext";
 
-interface AuthProviderProps {
-  apiUrl: string;
-  config: AuthServerOAuth2ClientConfig;
+// The parts of AuthClient that AuthProvider uses.
+export type AuthProviderClient = Pick<
+  AuthClient,
+  | "start"
+  | "getState"
+  | "subscribe"
+  | "on"
+  | "signInWithPopup"
+  | "signInWithRedirect"
+  | "signOut"
+  | "attachTo"
+>;
+
+export interface AuthProviderProps<C extends object, R> {
+  client: AuthProviderClient;
+  httpClient: AxiosLikeInstance<C, R>;
   queryClient: QueryClient;
-  children: React.ReactNode;
+  navigateHome: () => void;
+  publicPaths?: readonly string[];
+  children: ReactNode;
 }
 
-const runAsync = (asyncFn: () => Promise<void>, setLoading: (b: boolean) => void) => {
-  let mounted = true;
+// StrictMode runs effects twice. This keeps start() to one call per client.
+const startedClients = new WeakSet<AuthProviderClient>();
 
-  const wrapped = async () => {
-    setLoading(true);
-    try {
-      await asyncFn();
-    } finally {
-      if (mounted) setLoading(false);
+export const AuthProvider = <C extends object, R>({
+  client,
+  httpClient,
+  queryClient,
+  navigateHome,
+  publicPaths = [],
+  children,
+}: AuthProviderProps<C, R>) => {
+  // AuthClient's methods aren't bound, so call them through the client.
+  const subscribe = useCallback(
+    (listener: () => void) => client.subscribe(listener),
+    [client]
+  );
+  const getState = useCallback(() => client.getState(), [client]);
+  const { status, error } = useSyncExternalStore(subscribe, getState);
+
+  // Apps using the ds app loader already show an overlay while loading.
+  const [hasAppLoader] = useState(
+    () => document.getElementById(OVERLAY_ID) !== null
+  );
+
+  // Public pages, such as /health, open without login.
+  const [isPublic] = useState(() =>
+    isPublicPath(window.location.pathname, publicPaths)
+  );
+
+  // A new key remounts the children, so the router starts again from home.
+  const [resetKey, setResetKey] = useState(0);
+
+  useEffect(() => {
+    if (isPublic) return;
+    return client.attachTo(httpClient);
+  }, [client, httpClient, isPublic]);
+
+  useEffect(() => {
+    if (isPublic || startedClients.has(client)) return;
+    startedClients.add(client);
+    void client.start();
+  }, [client, isPublic]);
+
+  // The app adds app-ready once it is signed in and its data has loaded.
+  // It never does when signed out or on a public page, so ds adds it here.
+  useEffect(() => {
+    if (isPublic || status === "signedOut") {
+      document.body.classList.add(APP_READY_CLASS);
     }
-  };
+  }, [isPublic, status]);
 
-  wrapped();
-
-  return () => {
-    mounted = false;
-  };
-};
-
-export const AuthProvider: React.FC<AuthProviderProps> = ({ apiUrl, config, queryClient, children }) => {
-  // All reactive auth state lives in the store (see authStore.ts). The store
-  // instance is stable for the provider's lifetime, so nothing about a
-  // provider re-render can repaint consumers or restart flows.
-  const [store] = useState(createAuthStore);
-  const [client, setClient] = useState<AuthServerOAuth2Client | null>(null);
-  const initialised = useStore(store, (s) => s.initialised);
-
+  // Signed out here or in another tab: drop the old user's data.
+  // A different user signed in: drop the data and start again from home.
   useEffect(() => {
-    if (!config || Object.values(config).length === 0) return;
-    setClient(new AuthServerOAuth2Client(config));
-  }, [config]);
-
-  useEffect(() => {
-    if (!client) return;
-    const { setUser, setError, setLoading, setInitialised, beginLogin, endLogin } =
-      store.getState();
-
-    const onError = (err: unknown) => {
-      setUser(null);
-      setError(err instanceof Error ? err : new Error(String(err)));
-      endLogin();
-    };
-
-    const onSuccess = async (redirect?: URL) => {
-      const profile = client.getUserInfo();
-      setUser(profile);
-      setError(null);
-      endLogin();
-      broadcastAuthEvent(AuthEvent.AUTHENTICATED);
-      const isPopupFlow = !!window.opener;
-      if (!isPopupFlow && redirect) window.location.replace(redirect);
-    };
-
-    const cleanupAuth = setupOAuthEventListeners(client, onSuccess, onError, {
-      // Consume-once: double-dispatched callbacks (StrictMode double effects,
-      // duplicated events) must not exchange the same code twice.
-      shouldProcessCallback: (code) => store.getState().consumeCallbackCode(code),
+    const offSignedOut = client.on("signedOut", () => queryClient.clear());
+    const offUserChanged = client.on("userChanged", () => {
+      queryClient.clear();
+      navigateHome();
+      setResetKey((key) => key + 1);
     });
-    const cleanupSync = registerAuthSync(queryClient);
-
-    const cleanupCheck = runAsync(async () => {
-      try {
-        const isStandardCallback = matchCurrentUri(client.config.redirectUri);
-        const isPopupCallback = matchCurrentUri(client.config.popupRedirectUri);
-
-        // In callback windows, rely on the callback/popup completion to
-        // finish auth; never isAuthenticated/login from here.
-        if (!isPopupCallback && !isStandardCallback) {
-          const authenticated = await client.isAuthenticated();
-          if (!authenticated) {
-            // Single-flight: no matter how many times this effect runs
-            // (re-renders, StrictMode double-invocation), only ONE login flow
-            // may start. A second concurrent flow overwrites the first's
-            // OAuth `state` in sessionStorage and every callback then fails
-            // with "Invalid state parameter".
-            if (beginLogin()) {
-              try {
-                // login() can reject before it ever navigates (crypto.subtle
-                // unavailable in non-secure contexts, sessionStorage blocked
-                // in sandboxed iframes) — release the latch so the user isn't
-                // locked out of retrying until it expires.
-                await client.login();
-              } catch (err) {
-                endLogin();
-                throw err; // outer catch surfaces the error via setError
-              }
-            }
-            return;
-          }
-          setUser(client.getUserInfo());
-          setError(null);
-        }
-      } catch (err) {
-        console.error("[AuthProvider] Auth check failed", err);
-        setError(err instanceof Error ? err : new Error(String(err)));
-      } finally {
-        setInitialised();
-      }
-    }, setLoading);
-
     return () => {
-      cleanupAuth();
-      cleanupSync();
-      cleanupCheck();
+      offSignedOut();
+      offUserChanged();
     };
-    // location.pathname is deliberately NOT a dependency (it was before): it
-    // isn't reactive, so it only ever "changed" when a provider re-render
-    // happened to coincide with a navigation — restarting this effect
-    // mid-login and launching a second flow. Session expiry during use is
-    // handled by the 401 session-handling on the api instance, not by
-    // re-running this check per navigation.
-  }, [client, queryClient, store]);
+  }, [client, queryClient, navigateHome]);
 
-  const api = useMemo(() => {
-    if (!client) return;
-    const factory = createApi(apiUrl, client);
-    factory.withSessionHandling({
-      keysToInvalidate: [],
-      queryClient,
-    });
-    return factory.build().instance;
-  }, [client, queryClient, apiUrl]);
+  const signIn = useCallback(() => {
+    void client.signInWithRedirect();
+  }, [client]);
 
-  // The context value is memoised and contains only stable references —
-  // consumers subscribe to reactive state via the store (see useAuth).
-  const value = useMemo<AuthContextValue | null>(() => {
-    if (!client || !api) return null;
-    return {
-      store,
-      authClient: client,
-      api,
-      login: async () => {
-        // Same single-flight latch as the automatic login above.
-        if (!store.getState().beginLogin()) return;
-        try {
-          await client.loginWithPopup(client.config.popupRedirectUri);
-        } catch (e) {
-          const { endLogin, setError } = store.getState();
-          endLogin();
-          // Surface the failure — callers don't necessarily catch, and an
-          // unhandled rejection leaves the user with no visible error.
-          setError(e instanceof Error ? e : new Error(String(e)));
-          throw e;
-        }
-      },
-      logout: () => client.logout(),
-    };
-  }, [client, api, store]);
+  // Browsers only allow a popup straight from a click, so nothing is
+  // awaited first. The box reads any problem from the client's state,
+  // so the rejection itself isn't needed.
+  const signInWithPopup = useCallback(() => {
+    client.signInWithPopup().catch(() => {});
+  }, [client]);
 
-  // Block until client is fully configured + initialised
-  if (!value || !initialised) return null;
+  if (isPublic) {
+    return (
+      <AuthContext.Provider value={client}>{children}</AuthContext.Provider>
+    );
+  }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  if (status === "loading") {
+    return hasAppLoader ? null : (
+      <LinearProgress id="auth-loading" aria-label="Signing in" />
+    );
+  }
+
+  if (status === "signedOut") {
+    return <SignedOutScreen reason={error?.code ?? null} onSignIn={signIn} />;
+  }
+
+  const popupProblem =
+    error?.code === "popupBlocked" || error?.code === "popupClosed"
+      ? error.code
+      : null;
+
+  return (
+    <AuthContext.Provider value={client}>
+      <Fragment key={resetKey}>{children}</Fragment>
+      <SignInRequiredDialog
+        open={status === "expired"}
+        onLogin={signInWithPopup}
+        problem={popupProblem}
+      />
+    </AuthContext.Provider>
+  );
 };
